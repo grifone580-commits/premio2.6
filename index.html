@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COTRAL - KPI &amp; Straordinari</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        cotral: {
+                            header: '#1A3E9C',
+                            royal: '#1D39A9',
+                            card: '#2554D4',
+                            darkbanner: '#153084',
+                            pill: '#2B5CE0',
+                            gold: '#FACC15',
+                            bg: '#F3F6FC',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .app-logo-bg-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+        .app-logo-bg-pattern {
+            position: absolute; top: -45%; left: -45%; width: 190%; height: 190%;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+            gap: 26px 32px; transform: rotate(-24deg); transform-origin: center;
+            opacity: 0.14; align-content: center; justify-items: center;
+        }
+        .app-logo-bg-item { width: 92px; height: 40px; object-fit: contain; user-select: none; }
+        .app-logo-bg-item--offset { transform: translateX(38px); }
+    </style>
+</head>
+<body class="bg-cotral-bg text-slate-800 font-sans antialiased min-h-screen flex flex-col relative">
+
+    <div id="app-logo-bg" class="app-logo-bg-layer" aria-hidden="true">
+        <div id="app-logo-bg-pattern" class="app-logo-bg-pattern"></div>
+    </div>
+
+    <header class="bg-cotral-header text-white shadow-md relative z-30">
+        <div class="max-w-xl mx-auto px-4 py-4 flex flex-col items-center justify-center gap-1.5 text-center">
+            <span class="text-3xl sm:text-4xl font-black tracking-wider uppercase leading-none text-white">COTRAL</span>
+            <img src="https://www.uiltrasportilazio.it/wp-content/uploads/2021/01/Logo_UILT-Lazio-h100.png" alt="Logo UILTRASPORTI Lazio" class="h-7 sm:h-8 w-auto max-w-[160px] object-contain bg-white/95 rounded-lg px-2 py-0.5">
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-xl w-full mx-auto px-4 pt-4 space-y-5 relative z-10">
+
+        <!-- BARRA SELEZIONE TRIMESTRE, MESI & STIMA PREMIO LIVE -->
+        <div class="bg-white/90 backdrop-blur-sm border border-slate-200/90 rounded-3xl shadow-xs px-4 py-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex flex-col flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-1">
+                        <label for="trimestre-selector" class="text-[10px] font-extrabold uppercase tracking-wider text-cotral-royal">TRIMESTRE DI RIFERIMENTO</label>
+                        <button type="button" onclick="openModal('modal-guida')" class="text-[10px] font-bold text-slate-500 hover:text-cotral-royal flex items-center gap-0.5 underline">
+                            <i data-lucide="help-circle" class="w-3 h-3"></i> Guida rapida
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <select id="trimestre-selector" onchange="onTrimestreSelectChange()" class="w-full appearance-none bg-blue-50/80 border border-cotral-royal/30 rounded-xl pl-3 pr-8 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cotral-royal">
+                            <option value="1">1° Trimestre: Agosto – Ottobre</option>
+                            <option value="2" selected>2° Trimestre: Novembre – Gennaio</option>
+                            <option value="3">3° Trimestre: Febbraio – Aprile</option>
+                            <option value="4">4° Trimestre: Maggio – Luglio</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-cotral-royal pointer-events-none absolute right-2.5 top-2.5"></i>
+                    </div>
+                </div>
+                <div class="text-right shrink-0 bg-blue-50/80 border border-blue-200/80 rounded-2xl px-3 py-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">PREMIO MESE</span>
+                    <span id="top-stima-premio" class="text-xl sm:text-2xl font-black text-cotral-royal tracking-tight">0,00 €</span>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+                <div id="quarter-month-pills" class="grid grid-cols-3 gap-1.5 flex-1"></div>
+                <div class="flex items-center bg-slate-100 border border-slate-300 rounded-xl p-0.5 shrink-0">
+                    <button type="button" onclick="stepMonth(-1)" title="Mese precedente" aria-label="Mese precedente" class="w-7 h-7 rounded-lg hover:bg-white flex items-center justify-center transition text-slate-700">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <label for="month-year-selector" class="sr-only">Mese e Anno</label>
+                    <select id="month-year-selector" onchange="onCombinedMonthChange()" class="bg-transparent px-1.5 py-1 text-xs font-bold text-slate-700 focus:outline-none"></select>
+                    <button type="button" onclick="stepMonth(1)" title="Mese successivo" aria-label="Mese successivo" class="w-7 h-7 rounded-lg hover:bg-white flex items-center justify-center transition text-slate-700">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 1: DIARIO & PREMIO MESE -->
+        <section id="view-giornaliero" class="app-view space-y-5">
+            <div class="bg-cotral-royal text-white rounded-3xl p-5 shadow-lg space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <span id="card-status-pill" class="inline-flex items-center gap-1.5 bg-amber-400/20 border border-amber-300/40 text-cotral-gold text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                            <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                            <span>Inserisci i turni del mese</span>
+                        </span>
+                        <h2 class="text-sm sm:text-base font-extrabold tracking-tight text-white">Riepilogo Premio <span id="card-title-month">Novembre 2026</span></h2>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="text-[10px] uppercase tracking-wider text-blue-200 block">Totale Mese</span>
+                        <span id="card-totale-mese" class="text-2xl sm:text-3xl font-black text-cotral-gold tracking-tight">0,00 €</span>
+                    </div>
+                </div>
+
+                <div class="bg-cotral-darkbanner rounded-2xl p-3.5 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-blue-100">Avanzamento Turni Utili (22: KPI 1+3 • ≥23: completo)</span>
+                        <span id="card-turni-progress-label" class="font-extrabold text-cotral-gold">0 / 25</span>
+                    </div>
+                    <div class="w-full bg-white/15 rounded-full h-2.5 overflow-hidden relative">
+                        <div id="card-turni-progress-bar" class="bg-cotral-gold h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-blue-200 font-medium">
+                        <span>0</span><span>22 (KPI 1+3)</span><span>23 (+45€)</span><span>24 (+60€)</span><span>25+ (+85€)</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-cotral-card rounded-2xl p-3 border border-white/10 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-medium text-blue-100">Turni Utili / Lav. Eff.</span>
+                            <span id="card-turni-badge" class="bg-cotral-royal text-[11px] font-extrabold text-cotral-gold px-2 py-0.5 rounded-lg">0 / 0</span>
+                        </div>
+                        <span id="card-fascia-turni" class="text-sm font-extrabold text-white mt-1.5">Fascia 4 (0 €)</span>
+                    </div>
+                    <div class="bg-cotral-card rounded-2xl p-3 border border-white/10 flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-medium text-blue-100">Saldo vs 06:31</span>
+                            <span id="card-moltiplicatore" class="bg-cotral-gold text-cotral-header text-[11px] font-black px-2 py-0.5 rounded-lg">0.0x</span>
+                        </div>
+                        <span id="card-bilancio-ore" class="text-base sm:text-lg font-extrabold text-white mt-1">In pari (0h 00m)</span>
+                        <span id="card-bilancio-sub" class="text-[10px] text-blue-200 leading-tight mt-0.5">Turno + Straordinario in pari con 06:31</span>
+                    </div>
+                    <div class="bg-cotral-card rounded-2xl p-3 border border-white/10 flex flex-col justify-between">
+                        <span class="text-[11px] font-medium text-blue-100">Regolarità / Km (KPI 1)</span>
+                        <span id="card-fascia-reg" class="text-sm font-extrabold text-white mt-1.5">Fascia 1 (+50 €)</span>
+                    </div>
+                    <div class="bg-cotral-card rounded-2xl p-3 border border-white/10 flex flex-col justify-between">
+                        <span class="text-[11px] font-medium text-blue-100">Evitato Sinistri (KPI 3)</span>
+                        <span id="card-indennita-note" class="text-sm font-extrabold text-emerald-300 mt-1.5">Bonus +30,00 €</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-cotral-darkbanner rounded-2xl px-3.5 py-2.5 border border-white/5 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[11px] font-bold text-white block">Cumulo Assenze</span>
+                            <span id="card-cumulo-sub" class="text-[10px] text-blue-200">Max 3 gg consentiti</span>
+                        </div>
+                        <span id="card-cumulo-val" class="text-base font-extrabold text-white shrink-0">0 / 3</span>
+                    </div>
+                    <div class="bg-cotral-darkbanner rounded-2xl px-3.5 py-2.5 border border-white/5 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[11px] font-bold text-white block">Malattia (ev. / gg)</span>
+                            <span id="card-malattia-sub" class="text-[10px] text-blue-200">Max 1 ev. • &lt;4 gg</span>
+                        </div>
+                        <span id="card-malattia-val" class="text-base font-extrabold text-white shrink-0">0/1 • 0g</span>
+                    </div>
+                </div>
+
+                <div class="bg-cotral-darkbanner rounded-2xl px-3.5 py-2.5 border border-white/10 flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-cotral-gold block">Bonus Semestrale Live</span>
+                        <span class="text-xs font-semibold text-white">Welfare: <strong id="card-live-welfare-turni">0 / 139</strong> • Festivi: <strong id="card-live-festivi">0</strong></span>
+                    </div>
+                    <span id="card-live-sem-euro" class="text-base font-extrabold text-cotral-gold shrink-0">0,00 €</span>
+                </div>
+
+                <div id="card-warning-box" class="hidden bg-amber-500/20 border border-amber-300/40 rounded-2xl p-3 text-xs text-amber-100 space-y-1">
+                    <div class="flex items-center gap-1.5 font-bold text-cotral-gold">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                        <span id="card-warning-title">Premio mensile non ancora maturato</span>
+                    </div>
+                    <ul id="card-warning-list" class="list-disc list-inside text-[11px] space-y-0.5 text-blue-50"></ul>
+                </div>
+            </div>
+
+            <!-- ANDAMENTO TRIMESTRE -->
+            <div class="bg-white/90 backdrop-blur-sm rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
+                <div class="px-4 py-3 bg-slate-50/90 border-b border-slate-200/80 flex items-center justify-between gap-2">
+                    <div>
+                        <span id="quick-trim-badge" class="text-[10px] font-extrabold uppercase tracking-wider text-cotral-royal block">2° TRIMESTRE • NOV – GEN</span>
+                        <h2 class="font-bold text-sm text-slate-900">Andamento Trimestre</h2>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Totale Trimestre</span>
+                        <span id="quick-trim-sum" class="text-base sm:text-lg font-extrabold text-cotral-royal">0,00 €</span>
+                    </div>
+                </div>
+                <div id="quick-trim-month-cards" class="p-3 grid grid-cols-3 gap-2"></div>
+            </div>
+
+            <!-- DIARIO GIORNALIERO -->
+            <div class="bg-white/90 backdrop-blur-sm rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
+                <div class="px-4 py-4 border-b border-slate-100 space-y-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-2xl bg-blue-50 text-cotral-royal flex items-center justify-center shrink-0">
+                            <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-sm sm:text-base text-slate-900">Diario Giornaliero</h2>
+                            <p class="text-[11px] text-slate-500">Turno + Straordinario confrontati con <strong>06:31</strong> • solo Positivo / Negativo / In pari</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                        <button type="button" onclick="fillWorkdaysWithShifts()" class="flex-1 bg-cotral-royal hover:bg-cotral-header text-white text-xs font-bold py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                            <span>Compila tutti i feriali (Lun–Ven)</span>
+                        </button>
+                        <button type="button" onclick="clearCurrentMonthCalendar()" title="Svuota tutto il mese" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Svuota</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="monthly-rows-container" class="divide-y divide-slate-200/80"></div>
+            </div>
+
+            <!-- PARAMETRI KPI 1 & KPI 3 -->
+            <div class="bg-white/90 backdrop-blur-sm rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-blue-50 text-cotral-royal flex items-center justify-center">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-sm text-slate-900">Parametri KPI 1 &amp; KPI 3</h2>
+                            <p id="kpi1-month-subtitle" class="text-[11px] text-slate-500">Regolarità servizio / fascia km del mese attivo e incidentalità</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openModal('modal-tabella')" class="text-xs font-bold text-cotral-royal hover:underline">Tabella KPI</button>
+                </div>
+                <div class="p-4 space-y-3.5">
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="kpi1-card-title" class="text-xs font-bold text-slate-800">KPI 1 • Regolarità Servizio / Fascia Km</span>
+                            <span id="badge-kpi1" class="text-xs font-extrabold bg-cotral-royal text-white px-2.5 py-0.5 rounded-full shrink-0">50 €</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label for="kpi1-percent" class="text-[11px] font-semibold text-slate-500 block mb-1">Percentuale (%)</label>
+                                <input type="number" id="kpi1-percent" step="0.01" min="0" max="105" value="100.00" oninput="onKpi1PercentChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-cotral-royal focus:outline-none">
+                            </div>
+                            <div>
+                                <label for="kpi1-fascia" class="text-[11px] font-semibold text-slate-500 block mb-1">Fascia</label>
+                                <select id="kpi1-fascia" onchange="onKpi1FasciaChange()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-cotral-royal focus:outline-none">
+                                    <option value="1" selected>Fascia 1: ≥ 100% (50 €)</option>
+                                    <option value="2">Fascia 2: 99,00-99,99% (30 €)</option>
+                                    <option value="3">Fascia 3: 98,00-98,99% (10 €)</option>
+                                    <option value="4">Fascia 4: &lt; 98,00% (0 €)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KPI 3 A TENDINA COMPATTO -->
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="kpi3-select" class="text-xs font-bold text-slate-800">KPI 3 • Incidentalità &amp; Evitato Sinistri</label>
+                            <span id="badge-kpi3" class="text-xs font-extrabold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full shrink-0">+ 30 €</span>
+                        </div>
+                        <select id="kpi3-select" onchange="calculateAll()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-cotral-royal focus:outline-none">
+                            <option value="1" selected>Nessun sinistro con colpa (+ 30 €)</option>
+                            <option value="2">1 sinistro passivo &le; 3.500 € (- 20%)</option>
+                            <option value="3">1 sinistro &gt; 3.500 € e &le; 5.000 € (- 50%)</option>
+                            <option value="4">1 sinistro &gt; 5.000 € e &le; 7.000 € (- 80%)</option>
+                            <option value="5">1 sinistro passivo &gt; 7.000 € (- 100%)</option>
+                        </select>
+                    </div>
+
+                    <!-- MOLTIPLICATORE KPI 2 × 2bis: SOLO VALORE DEL MESE ATTIVO -->
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <span class="text-xs font-bold text-slate-800 block">Moltiplicatore Mese (KPI 2 × 2bis)</span>
+                            <span id="kpi2-month-summary" class="text-[11px] text-slate-600 font-semibold block truncate mt-0.5">Fascia 4 (&lt;23) • Moltiplicatore 0,0x</span>
+                        </div>
+                        <span id="badge-kpi2-tot" class="text-xs font-extrabold bg-cotral-royal text-white px-3 py-1 rounded-full shrink-0">0,00 €</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TABELLA FERIE & BUONI PASTO -->
+            <div class="bg-white/90 backdrop-blur-sm rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="palm-tree" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h2 class="font-bold text-sm text-slate-900">Ferie &amp; Buoni Pasto</h2>
+                            <p id="ferie-subtitle" class="text-[11px] text-slate-500">Ferie FIFO anno prec. → corrente • Buoni pasto 7 €/giorno (mensili)</p>
+                        </div>
+                    </div>
+                    <span id="ferie-year-pill" class="text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full shrink-0">2026</span>
+                </div>
+
+                <div class="p-4 space-y-3">
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                        <table class="w-full text-[11px] text-center border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                    <th class="p-2 text-left whitespace-nowrap">Voce</th>
+                                    <th class="p-2 whitespace-nowrap">Residuo<br>anno prec.</th>
+                                    <th class="p-2 whitespace-nowrap">Goduto<br>anno prec.</th>
+                                    <th class="p-2 whitespace-nowrap">Maturato<br>anno corr.</th>
+                                    <th class="p-2 whitespace-nowrap">Goduto<br>anno corr.</th>
+                                    <th class="p-2 whitespace-nowrap bg-blue-50/70 text-cotral-royal">Saldo<br>totale</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                <tr>
+                                    <td class="p-2 text-left font-extrabold text-slate-900 whitespace-nowrap">Ferie</td>
+                                    <td class="p-1.5">
+                                        <input type="number" id="ferie-res-prec" min="0" step="1" value="0" oninput="onFerieBaseChange('residuoPrec', this.value)" class="w-14 text-center rounded-lg border border-slate-300 bg-slate-50 py-1 font-bold text-slate-800 focus:ring-2 focus:ring-cotral-royal focus:outline-none">
+                                    </td>
+                                    <td class="p-2 font-bold text-slate-700" id="ferie-god-prec">0</td>
+                                    <td class="p-1.5">
+                                        <input type="number" id="ferie-mat-corr" min="0" step="1" value="26" oninput="onFerieBaseChange('maturatoCorr', this.value)" class="w-14 text-center rounded-lg border border-slate-300 bg-slate-50 py-1 font-bold text-slate-800 focus:ring-2 focus:ring-cotral-royal focus:outline-none">
+                                    </td>
+                                    <td class="p-2 font-bold text-slate-700" id="ferie-god-corr">0</td>
+                                    <td class="p-2 font-black text-cotral-royal bg-blue-50/60" id="ferie-saldo-tot">26</td>
+                                </tr>
+                                <tr class="bg-amber-50/40">
+                                    <td class="p-2 text-left font-extrabold text-slate-900 whitespace-nowrap">Buoni pasto</td>
+                                    <td class="p-2 text-[10px] text-slate-500" colspan="3" id="bp-month-label">Totale mese attivo (7,00 € × giorno lavorato)</td>
+                                    <td class="p-2 font-extrabold text-amber-800 whitespace-nowrap" id="bp-count-cell">0 buoni</td>
+                                    <td class="p-2 font-black text-emerald-700 bg-emerald-50/70 whitespace-nowrap" id="bp-euro-cell">0,00 €</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-[10px] text-slate-500 leading-snug">
+                        • <strong>Ferie:</strong> scala sempre prima dal <em>Residuo anno prec.</em> e poi dal <em>Maturato anno corr.</em>, accumulando il residuo di anno in anno.<br>
+                        • <strong>Buoni pasto:</strong> 1 buono (<strong>7,00 €</strong>) per ogni giorno di lavoro effettivo nel mese attivo; si azzera al cambio mese.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: TRIMESTRE & SEMESTRALE -->
+        <section id="view-semestrale" class="app-view hidden space-y-5">
+            <div class="bg-cotral-royal text-white rounded-3xl p-5 shadow-lg space-y-4">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span id="sem-trim-tag" class="text-[11px] font-bold uppercase tracking-wider text-cotral-gold">2° TRIMESTRE (NOV – GEN)</span>
+                        <h2 class="text-lg font-extrabold mt-0.5">Somma Trimestre &amp; Welfare</h2>
+                        <p id="sem-period-label" class="text-xs text-blue-200 mt-0.5">Novembre 2026 – Gennaio 2027</p>
+                    </div>
+                    <span id="trim-sum-hero" class="text-2xl font-extrabold text-cotral-gold">0,00 €</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-cotral-card rounded-2xl p-3.5 border border-white/10">
+                        <span class="text-xs text-blue-100 block">Credito Welfare (&ge;139)</span>
+                        <span id="kpi4-welfare-badge" class="text-xl font-extrabold text-white mt-1 block">0,00 €</span>
+                        <span id="kpi4-welfare-sub" class="text-[11px] text-blue-200 mt-0.5 block">0 / 139 turni</span>
+                    </div>
+                    <div class="bg-cotral-card rounded-2xl p-3.5 border border-white/10">
+                        <span class="text-xs text-blue-100 block">Domeniche &amp; Festivi</span>
+                        <span id="kpi4-festivi-badge" class="text-xl font-extrabold text-cotral-gold mt-1 block">0,00 €</span>
+                        <span id="kpi4-festivi-sub" class="text-[11px] text-blue-200 mt-0.5 block">0 coperti</span>
+                    </div>
+                </div>
+                <div class="bg-cotral-darkbanner rounded-2xl p-3.5 border border-white/10 space-y-2">
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-semibold text-blue-100">Avanzamento Soglia Welfare (400 €)</span>
+                        <span id="kpi4-progress-text" class="font-extrabold text-cotral-gold">0 / 139 (0%)</span>
+                    </div>
+                    <div class="w-full bg-white/15 rounded-full h-2.5 overflow-hidden">
+                        <div id="kpi4-progress-bar" class="bg-cotral-gold h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <p id="kpi4-missing-hint" class="text-[11px] text-blue-200">Mancano 139 turni utili per sbloccare i 400 € di Credito Welfare.</p>
+                </div>
+            </div>
+
+            <div class="bg-white/90 backdrop-blur-sm rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div>
+                        <h3 id="trim-table-title" class="font-bold text-sm text-slate-900">Mese per Mese • 2° Trimestre (Nov – Gen)</h3>
+                        <p class="text-[11px] text-slate-500">Tocca un mese per aprirlo subito nel diario giornaliero</p>
+                    </div>
+                    <span id="badge-kpi4" class="text-xs font-extrabold bg-blue-50 text-cotral-royal px-2.5 py-1 rounded-full">0,00 €</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-xs text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                                <th class="p-3">Mese</th><th class="p-3 text-center">Turni</th><th class="p-3 text-center">Fascia Km</th><th class="p-3 text-center">Saldo vs 06:31</th><th class="p-3 text-center">Stato</th><th class="p-3 text-right">Premio</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sem-breakdown-body" class="divide-y divide-slate-200"></tbody>
+                        <tfoot class="bg-blue-50/80 font-extrabold text-slate-900 border-t-2 border-cotral-royal/30">
+                            <tr>
+                                <td class="p-3 text-cotral-royal">Somma Trimestre</td>
+                                <td class="p-3 text-center text-cotral-royal" id="sem-tot-turni-col">0</td>
+                                <td class="p-3 text-center text-slate-600">—</td>
+                                <td class="p-3 text-center text-slate-700" id="sem-tot-ore-col">In pari (0h 00m)</td>
+                                <td class="p-3 text-center text-emerald-700" id="sem-tot-fest-col">0 dom/f</td>
+                                <td class="p-3 text-right text-sm text-cotral-royal" id="sem-tot-euro-col">0,00 €</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-white/90 backdrop-blur-sm rounded-3xl shadow-sm border border-slate-200/90 p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900">Scaglioni Domeniche e Festivi</h3>
+                        <p class="text-[11px] text-slate-500">Si aggiorna automaticamente ogni volta che segni una domenica o festività lavorata</p>
+                    </div>
+                    <span id="sem-festivi-pill" class="text-xs font-extrabold bg-blue-50 text-cotral-royal px-2.5 py-1 rounded-full">0 gg</span>
+                </div>
+                <div class="grid grid-cols-5 gap-1.5 text-center text-[11px]">
+                    <div id="fest-box-0" class="p-2.5 rounded-xl border-2 border-cotral-royal bg-blue-50 font-bold"><div class="text-cotral-royal">&lt; 6</div><div class="font-extrabold text-cotral-royal">0 €</div></div>
+                    <div id="fest-box-1" class="p-2.5 rounded-xl border border-slate-200 bg-white"><div class="text-slate-500">6-8</div><div class="font-bold text-slate-800">40 €</div></div>
+                    <div id="fest-box-2" class="p-2.5 rounded-xl border border-slate-200 bg-white"><div class="text-slate-500">9-10</div><div class="font-bold text-slate-800">60 €</div></div>
+                    <div id="fest-box-3" class="p-2.5 rounded-xl border border-slate-200 bg-white"><div class="text-slate-500">11-12</div><div class="font-bold text-slate-800">80 €</div></div>
+                    <div id="fest-box-4" class="p-2.5 rounded-xl border border-slate-200 bg-white"><div class="text-slate-500">&ge; 13</div><div class="font-bold text-slate-800">100 €</div></div>
+                </div>
+                <div class="pt-3 border-t border-slate-100 space-y-2">
+                    <span class="text-xs font-bold text-slate-700 block">Integrazione mesi pregressi non compilati (opzionale)</span>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="sem-offset-turni" class="text-[11px] text-slate-500 block mb-1">+ Turni utili pregressi</label>
+                            <input type="number" id="sem-offset-turni" min="0" max="180" value="0" oninput="calculateAll()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-cotral-royal focus:outline-none">
+                        </div>
+                        <div>
+                            <label for="sem-offset-festivi" class="text-[11px] text-slate-500 block mb-1">+ Dom./Festivi pregressi</label>
+                            <input type="number" id="sem-offset-festivi" min="0" max="40" value="0" oninput="calculateAll()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800 focus:ring-2 focus:ring-cotral-royal focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: REQUISITI & BACKUP -->
+        <section id="view-impostazioni" class="app-view hidden space-y-3">
+            <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xs border border-slate-200/90 overflow-hidden">
+                <div class="bg-cotral-header text-white px-3.5 py-2 flex items-center justify-between">
+                    <h2 class="font-bold text-xs">Requisiti Aziendali di Accesso</h2>
+                    <span class="text-[10px] bg-white/15 px-2 py-0.5 rounded-full font-semibold">Cotral</span>
+                </div>
+                <div class="p-2.5 space-y-2">
+                    <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="min-w-0">
+                            <span class="text-[9px] font-bold uppercase text-cotral-royal block leading-none">Annuale</span>
+                            <h3 class="font-bold text-slate-900 text-[11px] leading-tight mt-0.5">Risultato d'esercizio positivo anno precedente</h3>
+                        </div>
+                        <label class="inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="req-annuale" checked onchange="calculateAll()" class="sr-only peer">
+                            <div class="relative w-9 h-5 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                            <span id="lbl-req-annuale" class="ms-1.5 text-[11px] font-extrabold text-emerald-700">SÌ</span>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="min-w-0">
+                            <span class="text-[9px] font-bold uppercase text-cotral-royal block leading-none">Trimestrale</span>
+                            <h3 class="font-bold text-slate-900 text-[11px] leading-tight mt-0.5">Obiettivi trimestrali aziendali raggiunti</h3>
+                            <p class="text-[10px] text-slate-500 leading-tight mt-0.5">Vett_km, Ricavi Traffico Cotral (€) e Ricavi Diretti.</p>
+                        </div>
+                        <label class="inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="req-trimestrale" checked onchange="calculateAll()" class="sr-only peer">
+                            <div class="relative w-9 h-5 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                            <span id="lbl-req-trimestrale" class="ms-1.5 text-[11px] font-extrabold text-emerald-700">SÌ</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xs border border-slate-200/90 overflow-hidden">
+                <div class="bg-red-800 text-white px-3.5 py-2 flex items-center justify-between">
+                    <h2 class="font-bold text-xs">Verifiche Disciplinari &amp; Diario</h2>
+                    <span class="text-[10px] bg-white/15 px-2 py-0.5 rounded-full font-semibold">Auto</span>
+                </div>
+                <div class="p-2.5 space-y-2">
+                    <div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/80 space-y-0.5">
+                        <span class="text-[11px] font-bold text-slate-800 block leading-tight">Malattia (nuova regola 4 giorni)</span>
+                        <p class="text-[10px] text-slate-500 leading-snug">In tutti i mesi, anche con cumulo assenze fino a 4 giorni nei mesi di 31 giorni, se si raggiungono <strong>4 o più giorni di malattia</strong> si è esclusi dal premio.</p>
+                    </div>
+                    <div class="px-2.5 py-2 rounded-xl bg-blue-50/70 border border-blue-200 text-[11px] text-slate-700 space-y-0.5">
+                        <p class="font-bold text-cotral-header text-[10px] leading-tight">Conteggi automatici dal diario del mese:</p>
+                        <p id="settings-auto-summary" class="text-[10px] leading-snug">Lavoro effettivo: 0 gg • Turni utili: 0 • Malattia: 0 gg (0 ev.) • Cumulo assenze: 0 / 3</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white/90 backdrop-blur-sm rounded-2xl shadow-xs border border-slate-200/90 overflow-hidden">
+                <div class="bg-slate-800 text-white px-3.5 py-2 flex items-center justify-between">
+                    <h2 class="font-bold text-xs">Salvataggio Dati sul Telefonino</h2>
+                    <span class="text-[10px] bg-white/15 px-2 py-0.5 rounded-full font-semibold">Backup</span>
+                </div>
+                <div class="p-2.5 space-y-2">
+                    <p class="text-[10px] text-slate-600 leading-snug">Scarica una copia di tutti i turni inseriti sul telefono oppure ricarica un file di backup salvato in precedenza.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="downloadBackupData()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Scarica Dati</span>
+                        </button>
+                        <button type="button" onclick="triggerImportBackup()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i><span>Ripristina Dati</span>
+                        </button>
+                    </div>
+                    <input type="file" id="import-backup-input" accept=".json,application/json" onchange="handleImportBackupFile(event)" class="hidden">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="openModal('modal-tabella')" class="bg-cotral-royal hover:bg-cotral-header text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>Tabella Ufficiale</span>
+                </button>
+                <button type="button" onclick="resetAll()" class="bg-red-600 hover:bg-red-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>Reset Dati</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="max-w-xl w-full mx-auto px-4 pt-6 pb-24 text-center relative z-10">
+        <div class="border-t border-slate-200/80 pt-3 space-y-0.5 text-[10px] text-slate-500">
+            <p class="font-semibold text-slate-600">By Davide Maggiacomo</p>
+            <p>Versione 2.5 • Ultimo aggiornamento 16 dicembre 2026</p>
+        </div>
+    </footer>
+
+    <nav aria-label="Navigazione principale" class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)] z-40">
+        <div class="max-w-xl mx-auto grid grid-cols-3 h-16">
+            <button type="button" onclick="switchAppView('view-giornaliero')" id="nav-view-giornaliero" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-cotral-royal font-bold transition">
+                <i data-lucide="calendar-days" class="w-5 h-5"></i><span class="text-[11px]">Diario Mese</span>
+            </button>
+            <button type="button" onclick="switchAppView('view-semestrale')" id="nav-view-semestrale" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-600 font-semibold transition">
+                <i data-lucide="award" class="w-5 h-5"></i><span class="text-[11px]">Trimestre &amp; Sem.</span>
+            </button>
+            <button type="button" onclick="switchAppView('view-impostazioni')" id="nav-view-impostazioni" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-600 font-semibold transition">
+                <i data-lucide="settings" class="w-5 h-5"></i><span class="text-[11px]">Requisiti</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MODALE GUIDA -->
+    <div id="modal-guida" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="bg-cotral-header text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2"><i data-lucide="sparkles" class="w-5 h-5 text-cotral-gold"></i><h3 class="font-bold text-sm sm:text-base">Come usare l'app in 3 passi</h3></div>
+                <button type="button" onclick="closeModal('modal-guida')" class="text-white/80 hover:text-white p-1 rounded-xl"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-3.5 text-xs text-slate-700">
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-cotral-royal text-white font-extrabold flex items-center justify-center shrink-0">1</span>
+                    <div><p class="font-bold text-slate-900">Compila i giorni (2025–2032)</p><p class="text-slate-500 mt-0.5">Ogni giorno lavorato genera automaticamente <strong>1 buono pasto da 7,00 €</strong> nel totale del mese.</p></div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-cotral-royal text-white font-extrabold flex items-center justify-center shrink-0">2</span>
+                    <div><p class="font-bold text-slate-900">Ferie con scalatura FIFO</p><p class="text-slate-500 mt-0.5">Le giornate di <strong>Congedo / Ferie</strong> scalano sempre prima dal residuo dell'anno precedente e si accumulano anno su anno.</p></div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-cotral-royal text-white font-extrabold flex items-center justify-center shrink-0">3</span>
+                    <div><p class="font-bold text-slate-900">Malattia e soglie KPI</p><p class="text-slate-500 mt-0.5">In tutti i mesi: max <strong>1 evento di malattia</strong> e mai <strong>4 o più giorni di malattia</strong> (anche se il cumulo consente 4 gg nei mesi da 31).</p></div>
+                </div>
+            </div>
+            <div class="bg-slate-100 px-5 py-3 flex justify-end border-t border-slate-200">
+                <button type="button" onclick="closeModal('modal-guida')" class="bg-cotral-royal text-white text-xs font-bold px-5 py-2 rounded-xl hover:bg-cotral-header transition">Ho capito</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE TABELLA UFFICIALE -->
+    <div id="modal-tabella" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="bg-cotral-header text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2"><i data-lucide="file-spreadsheet" class="w-5 h-5"></i><h3 class="font-bold text-sm sm:text-base">Tabella Analitica KPI - Operatori di Esercizio</h3></div>
+                <button type="button" onclick="closeModal('modal-tabella')" class="text-white/80 hover:text-white p-1 rounded-xl"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-xs">
+                <div class="p-3.5 bg-red-50 rounded-2xl border border-red-200">
+                    <h4 class="font-bold text-red-800 mb-1">Cause di Esclusione</h4>
+                    <ul class="list-disc list-inside space-y-1 text-red-900">
+                        <li>Assenza/sospensione disciplinare &gt; 1 giorno nel mese.</li>
+                        <li>Malattia &gt; 1 evento nel mese.</li>
+                        <li><strong>Malattia &ge; 4 giorni nel mese</strong> (escluso in tutti i mesi, anche con cumulo a 4 gg nei mesi da 31).</li>
+                        <li>Giorni di lavoro effettivo &lt; 6/mese.</li>
+                        <li>Turni + Congedi + Formazione + Collegio &lt; 22/mese.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="bg-slate-100 px-5 py-3 flex justify-end border-t border-slate-200">
+                <button type="button" onclick="closeModal('modal-tabella')" class="bg-cotral-royal text-white text-xs font-bold px-5 py-2 rounded-xl hover:bg-cotral-header transition">Chiudi</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg transform translate-y-12 opacity-0 transition-all duration-300 z-50 flex items-center gap-2 whitespace-nowrap">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg">Operazione completata</span>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'cotral_pdr_state_v29';
+        const MIN_YEAR = 2025;
+        const MAX_YEAR = 2032;
+        const LOGO_URL = 'https://www.uiltrasportilazio.it/wp-content/uploads/2021/01/Logo_UILT-Lazio-h100.png';
+        const STANDARD_SHIFT_MINUTES = 6 * 60 + 31;
+        const BUONO_PASTO_EURO = 7;
+
+        const MULTIPLIER_MATRIX = [
+            [1.9, 1.7, 1.5, 1.0, 0.0],
+            [2.3, 2.0, 1.7, 1.0, 0.0],
+            [2.6, 2.3, 1.9, 1.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0, 0.0]
+        ];
+        const FASCIA2_SHORT_LABELS = ["F1 (≥25) 85€", "F2 (24) 60€", "F3 (23) 45€", "F4 (<23) 0€"];
+        const MONTH_NAMES_IT = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"];
+        const WEEKDAY_NAMES_SHORT = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
+
+        const TRIMESTRI_DEF = {
+            1: { id: 1, shortTitle: "1° TRIMESTRE • AGO – OTT", label: "1° Trimestre (Agosto – Ottobre)", getMonths: (y) => [{ year: y, month: 7 }, { year: y, month: 8 }, { year: y, month: 9 }] },
+            2: { id: 2, shortTitle: "2° TRIMESTRE • NOV – GEN", label: "2° Trimestre (Novembre – Gennaio)", getMonths: (y) => [{ year: y, month: 10 }, { year: y, month: 11 }, { year: y + 1, month: 0 }] },
+            3: { id: 3, shortTitle: "3° TRIMESTRE • FEB – APR", label: "3° Trimestre (Febbraio – Aprile)", getMonths: (y) => [{ year: y, month: 1 }, { year: y, month: 2 }, { year: y, month: 3 }] },
+            4: { id: 4, shortTitle: "4° TRIMESTRE • MAG – LUG", label: "4° Trimestre (Maggio – Luglio)", getMonths: (y) => [{ year: y, month: 4 }, { year: y, month: 5 }, { year: y, month: 6 }] }
+        };
+
+        const ESIGIBILE_ACTIVITIES = new Set(["lavorativo", "congedo", "distacco_aziendale"]);
+        const UTILE_ACTIVITIES = new Set(["lavorativo", "distacco_aziendale", "congedo", "formazione", "collegio"]);
+        const NON_ESIGIBILE_ACTIVITIES = new Set(["riposo_dom_sett", "recupero_riposo", "distacco_sindacale", "assenza_non_esigibile", "malattia_bimbo", "parentale"]);
+        const ASSENZA_CUMULO_ACTIVITIES = new Set(["parentale", "legge_104", "distacco_aziendale", "malattia"]);
+
+        let calendarEntries = {};
+        let monthlyKpi1 = {};
+        let ferieData = { residuoPrecInit: 0, maturatoPerYear: {} };
+        let selectedYear = 2026;
+        let selectedMonth = 10;
+        let selectedTrimestre = 2;
+        let expandedDay = null;
+
+        function getMonthKey(y, m) { return `${y}-${m}`; }
+        function getFasciaFromPercent(pct) { if (pct >= 100) return "1"; if (pct >= 99) return "2"; if (pct >= 98) return "3"; return "4"; }
+        function getPercentFromFascia(f) { if (f === "1") return "100.00"; if (f === "2") return "99.50"; if (f === "3") return "98.50"; return "97.00"; }
+        function getPremioFromFascia(f) { if (f === "1") return 50; if (f === "2") return 30; if (f === "3") return 10; return 0; }
+
+        function getMonthKpi1(y, m) {
+            const saved = monthlyKpi1[getMonthKey(y, m)];
+            const fascia = (saved && ["1", "2", "3", "4"].includes(String(saved.fascia))) ? String(saved.fascia) : "1";
+            const percent = (saved && saved.percent !== undefined && String(saved.percent).trim() !== "") ? String(saved.percent) : getPercentFromFascia(fascia);
+            return { percent, fascia, premio: getPremioFromFascia(fascia) };
+        }
+        function syncKpi1InputsFromSelectedMonth() {
+            const k1 = getMonthKpi1(selectedYear, selectedMonth);
+            document.getElementById('kpi1-percent').value = k1.percent;
+            document.getElementById('kpi1-fascia').value = k1.fascia;
+        }
+
+        function countFerieUsedInYear(year) {
+            let count = 0;
+            for (let m = 0; m < 12; m++) {
+                const days = new Date(year, m + 1, 0).getDate();
+                for (let d = 1; d <= days; d++) {
+                    const entry = calendarEntries[getDateKey(year, m, d)];
+                    if (entry && entry.activity === 'congedo') count++;
+                }
+            }
+            return count;
+        }
+
+        function getFerieSnapshotForYear(targetYear) {
+            let residuoPrec = Number(ferieData.residuoPrecInit) || 0;
+            let last = null;
+            for (let y = MIN_YEAR; y <= targetYear; y++) {
+                const maturatoCorr = ferieData.maturatoPerYear[y] !== undefined ? Number(ferieData.maturatoPerYear[y]) : 26;
+                const used = countFerieUsedInYear(y);
+                const godutoPrec = Math.min(residuoPrec, used);
+                const godutoCorr = used - godutoPrec;
+                const saldoTotale = (residuoPrec - godutoPrec) + (maturatoCorr - godutoCorr);
+                last = { year: y, residuoPrec, godutoPrec, maturatoCorr, godutoCorr, saldoTotale };
+                residuoPrec = Math.max(0, saldoTotale);
+            }
+            return last;
+        }
+
+        function onFerieBaseChange(field, value) {
+            const num = Math.max(0, parseInt(value, 10) || 0);
+            if (field === 'residuoPrec') ferieData.residuoPrecInit = num;
+            else if (field === 'maturatoCorr') ferieData.maturatoPerYear[selectedYear] = num;
+            updateFerieAndBuoniUI(getMonthCalendarStats(selectedYear, selectedMonth));
+            saveState();
+        }
+
+        function updateFerieAndBuoniUI(monthStats) {
+            const snap = getFerieSnapshotForYear(selectedYear);
+            document.getElementById('ferie-year-pill').textContent = selectedYear;
+            const resInput = document.getElementById('ferie-res-prec');
+            const matInput = document.getElementById('ferie-mat-corr');
+            if (document.activeElement !== resInput) resInput.value = snap.residuoPrec;
+            if (document.activeElement !== matInput) matInput.value = snap.maturatoCorr;
+            document.getElementById('ferie-god-prec').textContent = snap.godutoPrec;
+            document.getElementById('ferie-god-corr').textContent = snap.godutoCorr;
+            document.getElementById('ferie-saldo-tot').textContent = snap.saldoTotale;
+
+            const mName = MONTH_NAMES_IT[selectedMonth];
+            const numBuoni = monthStats.giorniLavoroEffettivo;
+            document.getElementById('bp-month-label').textContent = `Totale ${mName} ${selectedYear} (7,00 € × gg lav.)`;
+            document.getElementById('bp-count-cell').textContent = `${numBuoni} ${numBuoni === 1 ? 'buono' : 'buoni'}`;
+            document.getElementById('bp-euro-cell').textContent = formatEuro(numBuoni * BUONO_PASTO_EURO);
+        }
+
+        function renderBackgroundLogoPattern() {
+            const container = document.getElementById('app-logo-bg-pattern');
+            if (!container) return;
+            let html = '';
+            for (let i = 0; i < 140; i++) {
+                const offsetClass = (Math.floor(i / 10) % 2 === 1) ? ' app-logo-bg-item--offset' : '';
+                html += `<img src="${LOGO_URL}" alt="" class="app-logo-bg-item${offsetClass}">`;
+            }
+            container.innerHTML = html;
+        }
+
+        function getEasterDate(year) {
+            const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+            const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+            const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const m = Math.floor((a + 11 * h + 22 * l) / 451);
+            return new Date(year, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+        }
+
+        function getItalianHolidayName(year, monthIndex, day) {
+            const fixed = { "0-1": "Capodanno", "0-6": "Epifania", "3-25": "Festa della Liberazione", "4-1": "Festa dei Lavoratori", "5-2": "Festa della Repubblica", "7-15": "Ferragosto", "10-1": "Tutti i Santi", "11-8": "Immacolata Concezione", "11-25": "Natale", "11-26": "Santo Stefano" };
+            if (fixed[`${monthIndex}-${day}`]) return fixed[`${monthIndex}-${day}`];
+            if (year >= 2026 && monthIndex === 9 && day === 4) return "San Francesco d'Assisi";
+            const easter = getEasterDate(year);
+            if (easter.getMonth() === monthIndex && easter.getDate() === day) return "Pasqua";
+            const em = new Date(year, easter.getMonth(), easter.getDate() + 1);
+            if (em.getMonth() === monthIndex && em.getDate() === day) return "Pasquetta";
+            return null;
+        }
+
+        function detectTrimestreFromMonth(m) { if (m >= 7 && m <= 9) return 1; if (m === 10 || m === 11 || m === 0) return 2; if (m >= 1 && m <= 3) return 3; return 4; }
+        function getTrimestreBaseYear(trimId, y, m) { return (trimId === 2 && m === 0) ? y - 1 : y; }
+        function getActiveTrimestreMonths() { const def = TRIMESTRI_DEF[selectedTrimestre] || TRIMESTRI_DEF[2]; return def.getMonths(getTrimestreBaseYear(def.id, selectedYear, selectedMonth)); }
+        function getSemesterMonths(y, m) {
+            if (m >= 7 || m === 0) {
+                const sy = (m === 0) ? y - 1 : y;
+                return [{ year: sy, month: 7 }, { year: sy, month: 8 }, { year: sy, month: 9 }, { year: sy, month: 10 }, { year: sy, month: 11 }, { year: sy + 1, month: 0 }];
+            }
+            return [{ year: y, month: 1 }, { year: y, month: 2 }, { year: y, month: 3 }, { year: y, month: 4 }, { year: y, month: 5 }, { year: y, month: 6 }];
+        }
+
+        function stepMonth(delta) {
+            let nm = selectedMonth + delta, ny = selectedYear;
+            if (nm > 11) { nm = 0; ny++; } else if (nm < 0) { nm = 11; ny--; }
+            if (ny < MIN_YEAR) { ny = MIN_YEAR; nm = 0; }
+            if (ny > MAX_YEAR) { ny = MAX_YEAR; nm = 11; }
+            selectedYear = ny; selectedMonth = nm; selectedTrimestre = detectTrimestreFromMonth(selectedMonth); expandedDay = null;
+            document.getElementById('trimestre-selector').value = String(selectedTrimestre);
+            document.getElementById('month-year-selector').value = `${selectedYear}-${selectedMonth}`;
+            syncKpi1InputsFromSelectedMonth(); updateMonthLabelsUI(); renderQuarterMonthPills(); renderMonthlyTable(); calculateAll();
+        }
+
+        function populateMonthSelector() {
+            const sel = document.getElementById('month-year-selector');
+            let html = '';
+            for (let y = MIN_YEAR; y <= MAX_YEAR; y++) {
+                MONTH_NAMES_IT.forEach((mName, mIdx) => { html += `<option value="${y}-${mIdx}">${mName.slice(0, 3)} ${y}</option>`; });
+            }
+            sel.innerHTML = html; sel.value = `${selectedYear}-${selectedMonth}`;
+        }
+
+        function renderQuarterMonthPills() {
+            const container = document.getElementById('quarter-month-pills');
+            let html = '';
+            getActiveTrimestreMonths().forEach((item) => {
+                const isActive = (item.year === selectedYear && item.month === selectedMonth);
+                const shortM = MONTH_NAMES_IT[item.month].slice(0, 3);
+                const st = getMonthCalendarStats(item.year, item.month);
+                const k1 = getMonthKpi1(item.year, item.month);
+                const dotColor = st.turniUtili >= 22 ? (isActive ? "bg-cotral-gold" : "bg-emerald-500") : (st.turniUtili > 0 ? (isActive ? "bg-amber-300" : "bg-amber-400") : "bg-slate-300");
+                const cls = isActive ? "bg-cotral-royal text-white border-cotral-royal shadow-xs" : "bg-slate-100 hover:bg-blue-50 text-slate-700 border-slate-200";
+                html += `<button type="button" onclick="selectMonthFromTrimestre(${item.year}, ${item.month})" class="px-2 py-1.5 rounded-xl border text-[11px] font-extrabold transition flex items-center justify-center gap-1.5 ${cls}"><span class="w-2 h-2 rounded-full shrink-0 ${dotColor}"></span><span class="truncate">${shortM} '${String(item.year).slice(-2)} (${st.turniUtili}t • F${k1.fascia})</span></button>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function onTrimestreSelectChange() {
+            selectedTrimestre = parseInt(document.getElementById('trimestre-selector').value, 10) || 2;
+            const months = (TRIMESTRI_DEF[selectedTrimestre] || TRIMESTRI_DEF[2]).getMonths(getTrimestreBaseYear(selectedTrimestre, selectedYear, selectedMonth));
+            if (!months.some(m => m.year === selectedYear && m.month === selectedMonth)) {
+                selectedYear = Math.min(MAX_YEAR, Math.max(MIN_YEAR, months[0].year));
+                selectedMonth = months[0].month;
+                document.getElementById('month-year-selector').value = `${selectedYear}-${selectedMonth}`;
+            }
+            expandedDay = null; syncKpi1InputsFromSelectedMonth(); updateMonthLabelsUI(); renderQuarterMonthPills(); renderMonthlyTable(); calculateAll();
+        }
+
+        function selectMonthFromTrimestre(year, monthIndex) {
+            selectedYear = Math.min(MAX_YEAR, Math.max(MIN_YEAR, year)); selectedMonth = monthIndex; selectedTrimestre = detectTrimestreFromMonth(monthIndex);
+            document.getElementById('trimestre-selector').value = String(selectedTrimestre);
+            document.getElementById('month-year-selector').value = `${selectedYear}-${selectedMonth}`;
+            expandedDay = null; syncKpi1InputsFromSelectedMonth(); updateMonthLabelsUI(); renderQuarterMonthPills(); renderMonthlyTable(); calculateAll();
+            switchAppView('view-giornaliero');
+        }
+
+        function updateMonthLabelsUI() {
+            const mName = MONTH_NAMES_IT[selectedMonth];
+            document.getElementById('card-title-month').textContent = `${mName} ${selectedYear}`;
+            document.getElementById('kpi1-card-title').textContent = `KPI 1 • Regolarità Servizio / Fascia Km (${mName.slice(0, 3)} ${selectedYear})`;
+        }
+
+        function onCombinedMonthChange() {
+            const [yStr, mStr] = document.getElementById('month-year-selector').value.split('-');
+            selectedYear = parseInt(yStr, 10); selectedMonth = parseInt(mStr, 10); selectedTrimestre = detectTrimestreFromMonth(selectedMonth);
+            document.getElementById('trimestre-selector').value = String(selectedTrimestre);
+            expandedDay = null; syncKpi1InputsFromSelectedMonth(); updateMonthLabelsUI(); renderQuarterMonthPills(); renderMonthlyTable(); calculateAll();
+        }
+
+        function is31DaysWith4Sundays(year, monthIndex) {
+            if (new Date(year, monthIndex + 1, 0).getDate() !== 31) return false;
+            let s = 0; for (let d = 1; d <= 31; d++) if (new Date(year, monthIndex, d).getDay() === 0) s++;
+            return s === 4;
+        }
+        function getMaxAssenzeAllowed(y, m) { return is31DaysWith4Sundays(y, m) ? 4 : 3; }
+
+        function parseSexagesimalToMinutes(raw) {
+            if (raw === null || raw === undefined) return 0;
+            const str = String(raw).trim(); if (!str) return 0;
+            const negative = str.startsWith('-'), clean = str.replace(/^-/, '').replace(/\s+/g, '');
+            const hmMatch = clean.match(/^(?:(\d+)h)?(?:(\d+)m)?$/i);
+            if (hmMatch && (hmMatch[1] || hmMatch[2])) { const t = parseInt(hmMatch[1] || '0', 10) * 60 + parseInt(hmMatch[2] || '0', 10); return negative ? -t : t; }
+            if (clean.includes(':')) { const [hp, mp] = clean.split(':'); const t = (parseInt(hp || '0', 10) || 0) * 60 + (parseInt((mp || '0').padEnd(2, '0').slice(0, 2), 10) || 0); return negative ? -t : t; }
+            const norm = clean.replace(',', '.');
+            if (norm.includes('.')) { const [hp, dp] = norm.split('.'); const t = (parseInt(hp || '0', 10) || 0) * 60 + (parseInt((dp || '0').slice(0, 2), 10) || 0); return negative ? -t : t; }
+            const t = (parseInt(norm, 10) || 0) * 60; return negative ? -t : t;
+        }
+        function formatMinutesToSexagesimal(totalMinutes) {
+            const sign = totalMinutes < 0 ? '-' : '', absMin = Math.abs(Math.round(totalMinutes));
+            return `${sign}${String(Math.floor(absMin / 60)).padStart(2, '0')}:${String(absMin % 60).padStart(2, '0')}`;
+        }
+        function formatMinutesToCardBadge(totalMinutes) {
+            const r = Math.round(totalMinutes), absMin = Math.abs(r), hm = `${Math.floor(absMin / 60)}h ${String(absMin % 60).padStart(2, '0')}m`;
+            return r > 0 ? `Positivo +${hm}` : (r < 0 ? `Negativo -${hm}` : `In pari (0h 00m)`);
+        }
+        function formatMinutesToShortHm(totalMinutes) {
+            const absMin = Math.abs(Math.round(totalMinutes));
+            return `${String(Math.floor(absMin / 60)).padStart(2, '0')}:${String(absMin % 60).padStart(2, '0')}`;
+        }
+        function getDayNetBalanceMinutes(entry) {
+            const hs = entry?.durataTurno !== null && entry?.durataTurno !== undefined && String(entry.durataTurno).trim() !== '';
+            const he = entry?.durataStraordinario !== null && entry?.durataStraordinario !== undefined && String(entry.durataStraordinario).trim() !== '';
+            if (!hs && !he) return null;
+            const sm = hs ? parseSexagesimalToMinutes(entry.durataTurno) : 0;
+            const em = he ? parseSexagesimalToMinutes(entry.durataStraordinario) : 0;
+            return ((hs && sm > 0) ? (sm - STANDARD_SHIFT_MINUTES) : 0) + em;
+        }
+        function formatEuro(val) { return val.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            t.classList.remove('translate-y-12', 'opacity-0');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => t.classList.add('translate-y-12', 'opacity-0'), 2400);
+        }
+        function switchAppView(viewId) {
+            document.querySelectorAll('.app-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+            document.querySelectorAll('.bottom-nav-btn').forEach(b => { b.classList.remove('text-cotral-royal', 'font-bold'); b.classList.add('text-slate-400', 'font-semibold'); });
+            const ab = document.getElementById('nav-' + viewId);
+            ab.classList.add('text-cotral-royal', 'font-bold'); ab.classList.remove('text-slate-400', 'font-semibold');
+            calculateAll(false); window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal('modal-tabella'); closeModal('modal-guida'); } });
+
+        function onKpi1PercentChange() {
+            const rawPct = document.getElementById('kpi1-percent').value;
+            const fascia = getFasciaFromPercent(parseFloat(rawPct) || 0);
+            document.getElementById('kpi1-fascia').value = fascia;
+            monthlyKpi1[getMonthKey(selectedYear, selectedMonth)] = { percent: rawPct, fascia };
+            calculateAll();
+        }
+        function onKpi1FasciaChange() {
+            const fascia = document.getElementById('kpi1-fascia').value;
+            const pct = getPercentFromFascia(fascia);
+            document.getElementById('kpi1-percent').value = pct;
+            monthlyKpi1[getMonthKey(selectedYear, selectedMonth)] = { percent: pct, fascia };
+            calculateAll();
+        }
+
+        function getKpi2Data(t) { if (t >= 25) return { rowIdx: 0, base: 85, cardLabel: "Fascia 1 (85 €)" }; if (t === 24) return { rowIdx: 1, base: 60, cardLabel: "Fascia 2 (60 €)" }; if (t === 23) return { rowIdx: 2, base: 45, cardLabel: "Fascia 3 (45 €)" }; return { rowIdx: 3, base: 0, cardLabel: "Fascia 4 (0 €)" }; }
+        function getKpi2bisData(rowIdx, oreDec) {
+            let colIdx = 3;
+            if (oreDec > 20) colIdx = 0; else if (oreDec > 15) colIdx = 1; else if (oreDec > 10) colIdx = 2; else if (oreDec >= 0) colIdx = 3; else colIdx = 4;
+            return { colIdx, multiplier: MULTIPLIER_MATRIX[rowIdx][colIdx] };
+        }
+
+        function computeMonthlyAward({ kpi1Premio, turniTotali, oreEccedenzaDecimal, kpi3Fascia, isExcluded, reqAnnuale, reqTrimestrale }) {
+            const onlyBase22Days = (turniTotali === 22);
+            const kpi2 = getKpi2Data(turniTotali);
+            const kpi2bis = getKpi2bisData(kpi2.rowIdx, oreEccedenzaDecimal);
+            const effMult = onlyBase22Days ? 0.0 : kpi2bis.multiplier;
+            const effCol = onlyBase22Days ? 4 : kpi2bis.colIdx;
+            const kpi2Total = onlyBase22Days ? 0 : (kpi2.base * effMult);
+            const subtotal = kpi1Premio + kpi2Total;
+            let kpi3Delta = 0, netBefore = 0;
+            if (kpi3Fascia === 1) { kpi3Delta = 30; netBefore = subtotal + 30; }
+            else if (kpi3Fascia === 2) { kpi3Delta = -(subtotal * 0.20); netBefore = subtotal * 0.80; }
+            else if (kpi3Fascia === 3) { kpi3Delta = -(subtotal * 0.50); netBefore = subtotal * 0.50; }
+            else if (kpi3Fascia === 4) { kpi3Delta = -(subtotal * 0.80); netBefore = subtotal * 0.20; }
+            else { kpi3Delta = -subtotal; netBefore = 0; }
+            const net = (isExcluded || !reqAnnuale || !reqTrimestrale) ? 0 : Math.max(0, netBefore);
+            return { kpi2Base: onlyBase22Days ? 0 : kpi2.base, kpi2RowIdx: kpi2.rowIdx, kpi2CardLabel: onlyBase22Days ? "Soglia 22t (0 €)" : kpi2.cardLabel, kpi2bisColIdx: effCol, multiplier: effMult, kpi2Total, onlyBase22Days, kpi3Delta, net };
+        }
+
+        function getDateKey(y, m, d) { return `${y}-${m}-${d}`; }
+        function getDefaultEntry() { return { activity: "riposo_dom_sett", dayType: "auto", turnoVettura: "", durataTurno: "", durataStraordinario: "" }; }
+        function getEffectiveDayType(y, m, d, entry) {
+            const forced = entry?.dayType || "auto"; if (forced !== "auto") return forced;
+            if (getItalianHolidayName(y, m, d)) return "festivo";
+            const dow = new Date(y, m, d).getDay(); return dow === 0 ? "domenica" : (dow === 6 ? "sabato" : "feriale");
+        }
+
+        function getMonthCalendarStats(y, m) {
+            const daysInMonth = new Date(y, m + 1, 0).getDate();
+            let giorniLavoroEffettivo = 0, turniEsigibili = 0, turniUtili = 0, domFestiviCoperti = 0;
+            let malattiaGiorni = 0, malattiaEventi = 0, prevWasMalattia = false, cumuloAssenze = 0, assenzeDisciplinari = 0;
+            let durataTurnoMinuti = 0, straordinarioExtraMinuti = 0, bilancioNettoMinuti = 0, compiledDays = 0;
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const entry = { ...getDefaultEntry(), ...(calendarEntries[getDateKey(y, m, day)] || {}) };
+                const type = getEffectiveDayType(y, m, day, entry);
+                const act = entry.activity;
+                if (act !== "riposo_dom_sett") compiledDays++;
+                const isFestivoDay = (type === "festivo" || act === "festivita");
+                const hasWorkOnFestivo = isFestivoDay && !NON_ESIGIBILE_ACTIVITIES.has(act) && act !== "malattia" && act !== "assenza_disciplinare";
+                if (act === "lavorativo" || hasWorkOnFestivo) giorniLavoroEffettivo++;
+                if ((act === "lavorativo" || act === "festivita") && (type === "domenica" || isFestivoDay)) domFestiviCoperti++;
+                if (ESIGIBILE_ACTIVITIES.has(act) || hasWorkOnFestivo) turniEsigibili++;
+                if (UTILE_ACTIVITIES.has(act) || hasWorkOnFestivo) turniUtili++;
+                if (ASSENZA_CUMULO_ACTIVITIES.has(act)) cumuloAssenze++;
+                if (act === "assenza_disciplinare") assenzeDisciplinari++;
+                if (act === "malattia") { malattiaGiorni++; if (!prevWasMalattia) malattiaEventi++; prevWasMalattia = true; } else { prevWasMalattia = false; }
+                durataTurnoMinuti += parseSexagesimalToMinutes(entry.durataTurno);
+                straordinarioExtraMinuti += parseSexagesimalToMinutes(entry.durataStraordinario);
+                const db = getDayNetBalanceMinutes(entry); if (db !== null) bilancioNettoMinuti += db;
+            }
+            return { compiledDays, giorniLavoroEffettivo, turniEsigibili, turniUtili, domFestiviCoperti, malattiaGiorni, malattiaEventi, cumuloAssenze, assenzeDisciplinari, durataTurnoMinuti, straordinarioExtraMinuti, straordinarioMinuti: bilancioNettoMinuti, totaleMinuti: durataTurnoMinuti + straordinarioExtraMinuti };
+        }
+
+        function evaluateMonthRecord(y, m, ctx) {
+            const st = getMonthCalendarStats(y, m);
+            const maxAssenze = getMaxAssenzeAllowed(y, m);
+            const k1 = getMonthKpi1(y, m);
+            const reasons = [];
+            if (!ctx.reqAnnuale) reasons.push("Bilancio aziendale anno precedente non positivo.");
+            if (!ctx.reqTrimestrale) reasons.push("Obiettivi trimestrali aziendali non raggiunti.");
+            if (st.assenzeDisciplinari > 1) reasons.push(`Assenza/sospensione disciplinare superiore a 1 giorno (${st.assenzeDisciplinari} gg): premio non maturato.`);
+            if (st.malattiaEventi > 1) reasons.push(`Eventi di malattia nel mese: ${st.malattiaEventi} (da 2 eventi escluso).`);
+            if (st.malattiaGiorni >= 4) reasons.push(`Giorni di malattia nel mese: ${st.malattiaGiorni} (con 4 o più giorni di malattia si è esclusi dal premio in tutti i mesi).`);
+            if (st.cumuloAssenze > maxAssenze) reasons.push(`Cumulo assenze (${st.cumuloAssenze}) supera il limite di ${maxAssenze} giorni.`);
+            if (st.giorniLavoroEffettivo < 6) reasons.push(`Giorni di lavoro effettivo nel mese: ${st.giorniLavoroEffettivo} (minimo 6 richiesti).`);
+            if (st.turniUtili < 22) reasons.push(`Turni utili maturati: ${st.turniUtili} / 22 minimi per accedere al premio.`);
+
+            const isExcluded = reasons.length > 0;
+            const calc = computeMonthlyAward({ kpi1Premio: k1.premio, turniTotali: st.turniUtili, oreEccedenzaDecimal: st.straordinarioMinuti / 60, kpi3Fascia: ctx.kpi3Fascia, isExcluded, reqAnnuale: ctx.reqAnnuale, reqTrimestrale: ctx.reqTrimestrale });
+            return { st, k1, maxAssenze, reasons, isExcluded, calc };
+        }
+
+        function calculateAll(shouldSave = true) {
+            const reqAnnuale = document.getElementById('req-annuale').checked;
+            const reqTrimestrale = document.getElementById('req-trimestrale').checked;
+            const lblAnn = document.getElementById('lbl-req-annuale'); lblAnn.textContent = reqAnnuale ? "SÌ" : "NO"; lblAnn.className = reqAnnuale ? "ms-1.5 text-[11px] font-extrabold text-emerald-700" : "ms-1.5 text-[11px] font-extrabold text-red-600";
+            const lblTrim = document.getElementById('lbl-req-trimestrale'); lblTrim.textContent = reqTrimestrale ? "SÌ" : "NO"; lblTrim.className = reqTrimestrale ? "ms-1.5 text-[11px] font-extrabold text-emerald-700" : "ms-1.5 text-[11px] font-extrabold text-red-600";
+            const kpi3Fascia = parseInt(document.getElementById('kpi3-select').value, 10) || 1;
+            const ctx = { reqAnnuale, reqTrimestrale, kpi3Fascia };
+
+            const currentEval = evaluateMonthRecord(selectedYear, selectedMonth, ctx);
+            const ms = currentEval.st, k1 = currentEval.k1, calc = currentEval.calc;
+
+            updateFerieAndBuoniUI(ms);
+            document.getElementById('badge-kpi1').textContent = k1.premio + " €";
+            document.getElementById('settings-auto-summary').textContent = `Lavoro effettivo: ${ms.giorniLavoroEffettivo} gg • Turni utili: ${ms.turniUtili} • Malattia: ${ms.malattiaGiorni} gg (${ms.malattiaEventi} ev.) • Cumulo assenze: ${ms.cumuloAssenze} / ${currentEval.maxAssenze}`;
+
+            const statusPill = document.getElementById('card-status-pill');
+            if (calc.net > 0 && calc.onlyBase22Days) { statusPill.className = "inline-flex items-center gap-1.5 bg-emerald-400/25 border border-emerald-300/40 text-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full"; statusPill.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>22 turni: KPI 1 + Evitato Sinistri</span>`; }
+            else if (calc.net > 0) { statusPill.className = "inline-flex items-center gap-1.5 bg-emerald-400/25 border border-emerald-300/40 text-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full"; statusPill.innerHTML = `<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>Premio completo sbloccato</span>`; }
+            else if (ms.turniUtili === 0 && ms.compiledDays === 0) { statusPill.className = "inline-flex items-center gap-1.5 bg-white/15 border border-white/25 text-blue-100 text-[11px] font-bold px-2.5 py-0.5 rounded-full"; statusPill.innerHTML = `<i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i><span>Inizia a segnare i turni</span>`; }
+            else if (currentEval.isExcluded) { statusPill.className = "inline-flex items-center gap-1.5 bg-rose-500/25 border border-rose-300/40 text-rose-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full"; statusPill.innerHTML = `<i data-lucide="alert-circle" class="w-3.5 h-3.5"></i><span>Premio perso / Esclusione</span>`; }
+            else { const mancanti = 22 - ms.turniUtili; statusPill.className = "inline-flex items-center gap-1.5 bg-amber-400/20 border border-amber-300/40 text-cotral-gold text-[11px] font-bold px-2.5 py-0.5 rounded-full"; statusPill.innerHTML = `<i data-lucide="trending-up" class="w-3.5 h-3.5"></i><span>Mancano ${mancanti} turn${mancanti === 1 ? 'o' : 'i'} per KPI 1+3</span>`; }
+
+            document.getElementById('card-turni-progress-label').textContent = `${ms.turniUtili} / 25 turni`;
+            document.getElementById('card-turni-progress-bar').style.width = `${Math.min(100, Math.round((ms.turniUtili / 25) * 100))}%`;
+
+            const bEl = document.getElementById('card-bilancio-ore');
+            bEl.textContent = formatMinutesToCardBadge(ms.straordinarioMinuti);
+            bEl.className = ms.straordinarioMinuti < 0 ? "text-base sm:text-lg font-extrabold text-rose-300 mt-1" : (ms.straordinarioMinuti > 0 ? "text-base sm:text-lg font-extrabold text-emerald-300 mt-1" : "text-base sm:text-lg font-extrabold text-white mt-1");
+            document.getElementById('card-moltiplicatore').textContent = calc.multiplier.toFixed(1) + "x";
+            document.getElementById('card-fascia-reg').textContent = `Fascia ${k1.fascia} (+${k1.premio} €)`;
+            document.getElementById('card-turni-badge').textContent = `${ms.turniUtili} / ${ms.giorniLavoroEffettivo}g`;
+            document.getElementById('card-fascia-turni').textContent = calc.kpi2CardLabel;
+            document.getElementById('card-cumulo-sub').textContent = `Max ${currentEval.maxAssenze} gg consentiti`;
+            document.getElementById('card-cumulo-val').textContent = `${ms.cumuloAssenze} / ${currentEval.maxAssenze}`;
+
+            const malEl = document.getElementById('card-malattia-val');
+            malEl.textContent = `${ms.malattiaEventi}/1 • ${ms.malattiaGiorni}g`;
+            malEl.className = (ms.malattiaEventi > 1 || ms.malattiaGiorni >= 4) ? "text-base font-extrabold text-rose-300 shrink-0" : "text-base font-extrabold text-white shrink-0";
+
+            const mName = MONTH_NAMES_IT[selectedMonth];
+            document.getElementById('kpi2-month-summary').textContent = `${mName.slice(0, 3)} ${selectedYear}: ${FASCIA2_SHORT_LABELS[calc.kpi2RowIdx]} • ${calc.multiplier.toFixed(1).replace('.', ',')}x`;
+            document.getElementById('badge-kpi2-tot').textContent = formatEuro(calc.kpi2Total);
+
+            const badgeKpi3 = document.getElementById('badge-kpi3');
+            if (kpi3Fascia === 1) {
+                badgeKpi3.textContent = "+ 30 €";
+                badgeKpi3.className = "text-xs font-extrabold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full shrink-0";
+            } else {
+                const pctLabel = kpi3Fascia === 2 ? "- 20%" : kpi3Fascia === 3 ? "- 50%" : kpi3Fascia === 4 ? "- 80%" : "- 100%";
+                badgeKpi3.textContent = pctLabel;
+                badgeKpi3.className = "text-xs font-extrabold bg-red-600 text-white px-2.5 py-0.5 rounded-full shrink-0";
+            }
+
+            const warningBox = document.getElementById('card-warning-box');
+            const warningItems = [...currentEval.reasons];
+            if (warningItems.length > 0 && (ms.turniUtili > 0 || ms.assenzeDisciplinari > 0 || ms.giorniLavoroEffettivo > 0 || ms.malattiaGiorni > 0)) {
+                document.getElementById('card-warning-title').textContent = currentEval.isExcluded ? "Premio mensile non maturato" : "Attenzione alle soglie KPI";
+                document.getElementById('card-warning-list').innerHTML = warningItems.map(i => `<li>${i}</li>`).join('');
+                warningBox.classList.remove('hidden');
+            } else { warningBox.classList.add('hidden'); }
+
+            const noteEl = document.getElementById('card-indennita-note');
+            noteEl.textContent = kpi3Fascia === 1 ? "Bonus +30,00 €" : `Penalità ${formatEuro(calc.kpi3Delta)}`;
+            noteEl.className = kpi3Fascia === 1 ? "text-sm font-extrabold text-emerald-300 mt-1.5" : "text-sm font-extrabold text-rose-300 mt-1.5";
+            document.getElementById('card-totale-mese').textContent = formatEuro(calc.net);
+            document.getElementById('top-stima-premio').textContent = formatEuro(calc.net);
+
+            const def = TRIMESTRI_DEF[selectedTrimestre] || TRIMESTRI_DEF[2];
+            const trimMonths = getActiveTrimestreMonths();
+            document.getElementById('sem-trim-tag').textContent = def.shortTitle;
+            document.getElementById('trim-table-title').textContent = `Mese per Mese • ${def.label}`;
+            document.getElementById('sem-period-label').textContent = `${MONTH_NAMES_IT[trimMonths[0].month]} ${trimMonths[0].year} – ${MONTH_NAMES_IT[trimMonths[2].month]} ${trimMonths[2].year}`;
+            document.getElementById('quick-trim-badge').textContent = def.shortTitle;
+
+            let trimTurni = 0, trimFest = 0, trimMin = 0, trimEuro = 0, breakdownHtml = '', quickCardsHtml = '';
+            trimMonths.forEach(({ year: mY, month: mIdx }) => {
+                const me = evaluateMonthRecord(mY, mIdx, ctx);
+                trimTurni += me.st.turniUtili; trimFest += me.st.domFestiviCoperti; trimMin += me.st.straordinarioMinuti; trimEuro += me.calc.net;
+                const isCur = (mY === selectedYear && mIdx === selectedMonth);
+                const statusBadge = (!me.isExcluded && reqAnnuale && reqTrimestrale) ? `<span class="bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold text-[10px]">OK</span>` : `<span class="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold text-[10px]">No</span>`;
+                breakdownHtml += `<tr onclick="selectMonthFromTrimestre(${mY}, ${mIdx})" class="cursor-pointer ${isCur ? 'bg-blue-50/90' : 'hover:bg-slate-50'}"><td class="p-3 font-bold text-slate-800">${MONTH_NAMES_IT[mIdx]} '${String(mY).slice(-2)}</td><td class="p-3 text-center font-bold text-cotral-royal">${me.st.turniUtili}</td><td class="p-3 text-center font-bold">F${me.k1.fascia}</td><td class="p-3 text-center">${formatMinutesToCardBadge(me.st.straordinarioMinuti)}</td><td class="p-3 text-center">${statusBadge}</td><td class="p-3 text-right font-extrabold">${formatEuro(me.calc.net)}</td></tr>`;
+                quickCardsHtml += `<button type="button" onclick="selectMonthFromTrimestre(${mY}, ${mIdx})" class="p-2.5 rounded-2xl border ${isCur ? 'bg-cotral-royal text-white border-cotral-royal' : 'bg-slate-50 text-slate-800 border-slate-200'} text-left flex flex-col gap-1"><div class="flex justify-between text-[11px] font-extrabold"><span>${MONTH_NAMES_IT[mIdx].slice(0, 3)} '${String(mY).slice(-2)}</span><span>${me.st.turniUtili}t</span></div><span class="text-xs font-extrabold ${isCur ? 'text-cotral-gold' : 'text-cotral-royal'}">${formatEuro(me.calc.net)}</span></button>`;
+            });
+            document.getElementById('quick-trim-month-cards').innerHTML = quickCardsHtml;
+            document.getElementById('quick-trim-sum').textContent = formatEuro(trimEuro);
+            document.getElementById('trim-sum-hero').textContent = formatEuro(trimEuro);
+            document.getElementById('sem-breakdown-body').innerHTML = breakdownHtml;
+            document.getElementById('sem-tot-turni-col').textContent = trimTurni;
+            document.getElementById('sem-tot-fest-col').textContent = `${trimFest} dom/f`;
+            document.getElementById('sem-tot-ore-col').textContent = formatMinutesToCardBadge(trimMin);
+            document.getElementById('sem-tot-euro-col').textContent = formatEuro(trimEuro);
+
+            let sem6Turni = parseInt(document.getElementById('sem-offset-turni').value, 10) || 0;
+            let sem6Festivi = parseInt(document.getElementById('sem-offset-festivi').value, 10) || 0;
+            getSemesterMonths(selectedYear, selectedMonth).forEach(({ year: mY, month: mIdx }) => { const s = getMonthCalendarStats(mY, mIdx); sem6Turni += s.turniUtili; sem6Festivi += s.domFestiviCoperti; });
+            let welfare = (sem6Turni >= 139 && reqAnnuale) ? 400 : 0, festBonus = 0, fIdx = 0;
+            if (sem6Festivi >= 13) { festBonus = 100; fIdx = 4; } else if (sem6Festivi >= 11) { festBonus = 80; fIdx = 3; } else if (sem6Festivi >= 9) { festBonus = 60; fIdx = 2; } else if (sem6Festivi >= 6) { festBonus = 40; fIdx = 1; }
+            if (!reqAnnuale) festBonus = 0;
+            document.getElementById('card-live-welfare-turni').textContent = `${sem6Turni} / 139`;
+            document.getElementById('card-live-festivi').textContent = `${sem6Festivi}`;
+            document.getElementById('card-live-sem-euro').textContent = formatEuro(welfare + festBonus);
+            document.getElementById('badge-kpi4').textContent = formatEuro(welfare + festBonus);
+            document.getElementById('kpi4-welfare-badge').textContent = formatEuro(welfare);
+            document.getElementById('kpi4-welfare-sub').textContent = `${sem6Turni} / 139 turni`;
+            document.getElementById('kpi4-festivi-badge').textContent = formatEuro(festBonus);
+            document.getElementById('kpi4-festivi-sub').textContent = `${sem6Festivi} coperti nel semestre`;
+            for (let i = 0; i <= 4; i++) document.getElementById('fest-box-' + i).className = (i === fIdx) ? "p-2.5 rounded-xl border-2 border-cotral-royal bg-blue-50 font-bold" : "p-2.5 rounded-xl border border-slate-200 bg-white opacity-70";
+
+            renderQuarterMonthPills();
+            if (shouldSave) saveState();
+            lucide.createIcons();
+        }
+
+        function toggleExpandDay(day) { expandedDay = (expandedDay === day) ? null : day; renderMonthlyTable(); }
+        function onRowActivityChange(y, m, d, v) { const k = getDateKey(y, m, d); calendarEntries[k] = { ...getDefaultEntry(), ...(calendarEntries[k] || {}), activity: v }; renderMonthlyTable(); calculateAll(); }
+        function onRowFieldChange(y, m, d, f, v, rr = false) { const k = getDateKey(y, m, d); calendarEntries[k] = { ...getDefaultEntry(), ...(calendarEntries[k] || {}), [f]: v }; if (rr) renderMonthlyTable(); calculateAll(); }
+        function applyQuickShiftPreset(y, m, d, dur) {
+            const k = getDateKey(y, m, d), cur = { ...getDefaultEntry(), ...(calendarEntries[k] || {}) };
+            calendarEntries[k] = { ...cur, activity: (cur.activity === "riposo_dom_sett" || cur.activity === "recupero_riposo") ? "lavorativo" : cur.activity, durataTurno: dur };
+            renderMonthlyTable(); calculateAll();
+        }
+        function formatSexagesimalFieldOnBlur(y, m, d, f, el) { const fmt = el.value.trim() ? formatMinutesToSexagesimal(parseSexagesimalToMinutes(el.value)) : ""; el.value = fmt; onRowFieldChange(y, m, d, f, fmt, true); }
+        function fillWorkdaysWithShifts() {
+            const days = new Date(selectedYear, selectedMonth + 1, 0).getDate(); let c = 0;
+            for (let d = 1; d <= days; d++) {
+                const k = getDateKey(selectedYear, selectedMonth, d), ex = { ...getDefaultEntry(), ...(calendarEntries[k] || {}) };
+                if (getEffectiveDayType(selectedYear, selectedMonth, d, ex) === "feriale" && ex.activity === "riposo_dom_sett") { calendarEntries[k] = { ...ex, activity: "lavorativo" }; c++; }
+            }
+            renderMonthlyTable(); calculateAll(); showToast(c > 0 ? `${c} giorni feriali compilati` : "I feriali erano già compilati");
+        }
+        function clearCurrentMonthCalendar() {
+            const days = new Date(selectedYear, selectedMonth + 1, 0).getDate();
+            for (let d = 1; d <= days; d++) delete calendarEntries[getDateKey(selectedYear, selectedMonth, d)];
+            renderMonthlyTable(); calculateAll(); showToast("Mese svuotato");
+        }
+
+        function getActivityRowStyle(act, eff) {
+            if (act === "assenza_disciplinare") return "bg-rose-100/80";
+            if (act === "festivita") return "bg-amber-50/75";
+            if (act === "lavorativo") return (eff === "domenica" || eff === "festivo") ? "bg-amber-50/80" : "bg-emerald-50/45";
+            if (act === "malattia") return "bg-rose-50/75";
+            if (act === "congedo") return "bg-sky-50/60";
+            if (act === "riposo_dom_sett" || act === "recupero_riposo") return "bg-slate-100/70";
+            return "bg-white/80";
+        }
+        function renderCausaleOptions(sel) {
+            return [
+                ["riposo_dom_sett", "Riposo domenicale o settimanale"], ["recupero_riposo", "Recupero riposo"],
+                ["lavorativo", "Giorno lavorativo / Dom. o Fest. lavorata"], ["festivita", "Festività"],
+                ["congedo", "Congedo / Ferie (scala da Ferie)"], ["parentale", "Parentale (a cumulo)"],
+                ["malattia", "Malattia (a cumulo)"], ["malattia_bimbo", "Malattia bimbo"],
+                ["legge_104", "Legge 104 (a cumulo)"], ["distacco_aziendale", "Distacco aziendale (a cumulo)"],
+                ["distacco_sindacale", "Distacco sindacale"], ["assenza_non_esigibile", "Assenza non esigibile"],
+                ["formazione", "Formazione"], ["collegio", "Collegio Medico"],
+                ["assenza_disciplinare", "Assenza / sospensione disciplinare"]
+            ].map(([v, l]) => `<option value="${v}" ${sel === v ? 'selected' : ''}>${l}</option>`).join('');
+        }
+
+        function renderMonthlyTable() {
+            const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
+            const mShort = MONTH_NAMES_IT[selectedMonth].slice(0, 3);
+            let html = '';
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dowName = WEEKDAY_NAMES_SHORT[new Date(selectedYear, selectedMonth, day).getDay()];
+                const holidayName = getItalianHolidayName(selectedYear, selectedMonth, day);
+                const entry = { ...getDefaultEntry(), ...(calendarEntries[getDateKey(selectedYear, selectedMonth, day)] || {}) };
+                const eff = getEffectiveDayType(selectedYear, selectedMonth, day, entry);
+                const isExp = (expandedDay === day), isRed = (eff === "domenica" || eff === "festivo" || entry.activity === "festivita");
+                const netBal = getDayNetBalanceMinutes(entry);
+                const balBadge = netBal !== null ? (netBal > 0 ? `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">+${formatMinutesToShortHm(netBal)}</span>` : (netBal < 0 ? `<span class="text-[10px] font-bold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded">-${formatMinutesToShortHm(netBal)}</span>` : `<span class="text-[10px] font-bold text-slate-700 bg-slate-200 px-1.5 py-0.5 rounded">In pari</span>`)) : '';
+                html += `<div class="${getActivityRowStyle(entry.activity, eff)}"><div class="px-3.5 py-2 flex items-center justify-between gap-2">
+                    <button type="button" onclick="toggleExpandDay(${day})" class="w-14 shrink-0 text-left flex flex-col"><span class="text-xs font-extrabold ${isRed ? 'text-rose-700' : 'text-slate-900'}">${day === 1 ? '1°' : day} ${mShort}</span><span class="text-[10px] font-semibold ${isRed ? 'text-rose-500' : 'text-slate-400'}">${dowName}</span></button>
+                    <div class="flex-1 min-w-0 flex flex-col gap-1"><select onchange="onRowActivityChange(${selectedYear}, ${selectedMonth}, ${day}, this.value)" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800">${renderCausaleOptions(entry.activity)}</select>
+                    ${(holidayName || balBadge) ? `<div class="flex items-center gap-1.5 flex-wrap">${holidayName ? `<span class="text-[10px] font-bold bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded">${holidayName}</span>` : ''}${balBadge}</div>` : ''}</div>
+                    <button type="button" onclick="toggleExpandDay(${day})" class="shrink-0 w-9 h-9 rounded-xl border ${isExp ? 'bg-cotral-royal text-white border-cotral-royal' : 'bg-slate-50 text-slate-500 border-slate-200'} flex items-center justify-center"><i data-lucide="${isExp ? 'chevron-up' : 'clock'}" class="w-4 h-4"></i></button>
+                </div>${isExp ? `<div class="px-3.5 pb-3 pt-2 bg-slate-50 border-t border-slate-200/70 space-y-2">
+                    <div class="flex items-center gap-1.5 flex-wrap"><span class="text-[10px] font-bold uppercase text-slate-500">Turno rapido:</span>
+                        ${['06:31', '06:50', '07:05', '07:10'].map(p => `<button type="button" onclick="applyQuickShiftPreset(${selectedYear}, ${selectedMonth}, ${day}, '${p}')" class="text-[11px] font-bold bg-slate-200 hover:bg-slate-300 px-2 py-0.5 rounded-lg">${p.replace(':', '.')}</button>`).join('')}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><label class="text-[10px] font-bold text-slate-500 block">Durata Turno</label><input type="text" placeholder="06:31" value="${(entry.durataTurno || '').replace(/"/g, '&quot;')}" oninput="onRowFieldChange(${selectedYear}, ${selectedMonth}, ${day}, 'durataTurno', this.value, false)" onblur="formatSexagesimalFieldOnBlur(${selectedYear}, ${selectedMonth}, ${day}, 'durataTurno', this)" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold"></div>
+                        <div><label class="text-[10px] font-bold text-emerald-700 block">Straordinario (+)</label><input type="text" placeholder="00:30" value="${(entry.durataStraordinario || '').replace(/"/g, '&quot;')}" oninput="onRowFieldChange(${selectedYear}, ${selectedMonth}, ${day}, 'durataStraordinario', this.value, false)" onblur="formatSexagesimalFieldOnBlur(${selectedYear}, ${selectedMonth}, ${day}, 'durataStraordinario', this)" class="w-full rounded-xl border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-700"></div>
+                    </div></div>` : ''}</div>`;
+            }
+            document.getElementById('monthly-rows-container').innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function buildStateSnapshot() {
+            return { appVersion: "2.5", exportedAt: new Date().toISOString(), reqAnnuale: document.getElementById('req-annuale').checked, reqTrimestrale: document.getElementById('req-trimestrale').checked, kpi3Fascia: document.getElementById('kpi3-select').value || "1", semOffsetTurni: document.getElementById('sem-offset-turni').value, semOffsetFestivi: document.getElementById('sem-offset-festivi').value, selectedYear, selectedMonth, selectedTrimestre, expandedDay, monthlyKpi1, ferieData, calendarEntries };
+        }
+        function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(buildStateSnapshot())); } catch (_) {} }
+        function downloadBackupData() {
+            try {
+                const blob = new Blob([JSON.stringify(buildStateSnapshot(), null, 2)], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob), a = document.createElement('a');
+                a.href = url; a.download = `cotral-kpi-v2.5-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast("File dati scaricato sul telefonino");
+            } catch (_) { showToast("Errore durante il download"); }
+        }
+        function triggerImportBackup() { const i = document.getElementById('import-backup-input'); if (i) { i.value = ''; i.click(); } }
+        function handleImportBackupFile(ev) {
+            const f = ev.target.files && ev.target.files[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = (e) => {
+                try {
+                    const p = JSON.parse(e.target.result); if (!p || typeof p.calendarEntries !== 'object') return showToast("File non valido");
+                    applyStateObject(p); document.getElementById('trimestre-selector').value = String(selectedTrimestre); document.getElementById('month-year-selector').value = `${selectedYear}-${selectedMonth}`;
+                    syncKpi1InputsFromSelectedMonth(); updateMonthLabelsUI(); renderQuarterMonthPills(); renderMonthlyTable(); calculateAll(true); showToast("Dati ripristinati");
+                } catch (_) { showToast("Errore lettura file"); }
+            };
+            r.readAsText(f);
+        }
+        function applyStateObject(s) {
+            if (typeof s.reqAnnuale === 'boolean') document.getElementById('req-annuale').checked = s.reqAnnuale;
+            if (typeof s.reqTrimestrale === 'boolean') document.getElementById('req-trimestrale').checked = s.reqTrimestrale;
+            if (s.kpi3Fascia !== undefined) document.getElementById('kpi3-select').value = String(s.kpi3Fascia);
+            if (s.semOffsetTurni !== undefined) document.getElementById('sem-offset-turni').value = s.semOffsetTurni;
+            if (s.semOffsetFestivi !== undefined) document.getElementById('sem-offset-festivi').value = s.semOffsetFestivi;
+            if (typeof s.selectedYear === 'number') selectedYear = Math.min(MAX_YEAR, Math.max(MIN_YEAR, s.selectedYear));
+            if (typeof s.selectedMonth === 'number') selectedMonth = s.selectedMonth;
+            selectedTrimestre = typeof s.selectedTrimestre === 'number' ? s.selectedTrimestre : detectTrimestreFromMonth(selectedMonth);
+            if (s.monthlyKpi1 && typeof s.monthlyKpi1 === 'object') monthlyKpi1 = s.monthlyKpi1;
+            if (s.ferieData && typeof s.ferieData === 'object') ferieData = { residuoPrecInit: Number(s.ferieData.residuoPrecInit) || 0, maturatoPerYear: s.ferieData.maturatoPerYear || {} };
+            if (s.calendarEntries && typeof s.calendarEntries === 'object') calendarEntries = s.calendarEntries;
+        }
+        function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('cotral_pdr_state_v28'); if (raw) applyStateObject(JSON.parse(raw)); } catch (_) {} }
+        function resetAll() {
+            try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+            calendarEntries = {}; monthlyKpi1 = {}; ferieData = { residuoPrecInit: 0, maturatoPerYear: {} };
+            selectedYear = 2026; selectedMonth = 10; selectedTrimestre = 2; expandedDay = null;
+            document.getElementById('trimestre-selector').value = "2"; document.getElementById('month-year-selector').value = "2026-10";
+            document.getElementById('req-annuale').checked = true; document.getElementById('req-trimestrale').checked = true;
+            document.getElementById('kpi3-select').value = "1";
+            syncKpi1InputsFromSelectedMonth(); updateMonthLabelsUI(); renderQuarterMonthPills(); renderMonthlyTable(); calculateAll(false);
+            showToast("Tutti i dati sono stati azzerati");
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderBackgroundLogoPattern(); populateMonthSelector(); loadState();
+            document.getElementById('trimestre-selector').value = String(selectedTrimestre);
+            document.getElementById('month-year-selector').value = `${selectedYear}-${selectedMonth}`;
+            syncKpi1InputsFromSelectedMonth(); updateMonthLabelsUI(); renderQuarterMonthPills(); renderMonthlyTable(); lucide.createIcons(); calculateAll(false);
+        });
+    </script>
+</body>
+</html>
